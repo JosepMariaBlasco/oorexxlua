@@ -624,9 +624,9 @@ static RexxObjectPtr raiseCondition(RexxThreadContext *c, RexxObjectPtr cond)
         // thrown again, by ThrowObject (ooRexx r13554, which returns: the
         // condition goes on when the native method returns); any other is
         // raised, by RaiseConditionObject, which since r13554 always raises,
-        // one level.  (ThrowObject came in the same interface version as
-        // RaiseConditionObject, so a 5.3 beta older than r13554, below the
-        // bridge's minimum, cannot be told apart: hence the minimum.)
+        // one level.  (Since r13568 THREAD_INTERFACE_VERSION_5_3_0 is 105, so
+        // an ooRexx without ThrowObject, where the call would crash, takes
+        // the path below instead.)
         if (isThrown(c, d)) c->ThrowObject(d);
         else c->RaiseConditionObject(d);
         return returned;
