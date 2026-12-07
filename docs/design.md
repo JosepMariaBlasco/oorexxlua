@@ -90,7 +90,7 @@ would hold the Rexx object while Lua runs.
 `tests/rexx/Threads.testGroup` runs several Rexx threads in one state, with
 callbacks, and several threads with states of their own.
 
-**Needs ooRexx r13286 (bug #2122)** (the bridge's minimum is the family's revision, r13704). Before it, `IsInstanceOf`, `IsRoutine`
+**Needs ooRexx r13286 (bug #2122)** (the bridge's minimum is the newest trunk verified, r13851). Before it, `IsInstanceOf`, `IsRoutine`
 and `IsMethod` asked of a number that has no string value yet (any result of
 Rexx arithmetic) made that string without the kernel lock: with other threads
 running Rexx, ooRexx's heap was corrupted (found by ooRexx/Python). r13286
@@ -578,9 +578,9 @@ cross whole both ways: a NUL in one does not cut it short.
   (`CallRoutine`) come back since ooRexx r13320 (#2123; before, ooRexx
   dropped them there; from a method they came back already): `USER`,
   `NOTREADY`, `ERROR`, `FAILURE` with condition, description and
-  `additional` as in plain Rexx, the description whatever object it is
-  (`DecodeConditionInfo` gives only Strings, so the bridge takes it from the
-  condition object), and the **RC** of ERROR and FAILURE (since r13329, with
+  `additional` as in plain Rexx (the description is taken from the condition
+  object, as `DecodeConditionInfo` gives only Strings; since ooRexx r13750,
+  #2199, RAISE keeps a DESCRIPTION's string value, so it is a String too), and the **RC** of ERROR and FAILURE (since r13329, with
   `RaiseConditionObject`; until then `.nil`). Tests in
   `CommandHandlers.testGroup`.
   Untrapped, or under `CALL ON`, such a condition still ends the Lua code,
@@ -950,7 +950,7 @@ documents it.
 uncovers it (until 0.4.0, `AddCommandEnvironment` replaced it, and a
 `deregister` left `LUA` unknown; measured on r13297,
 `test_lua_cls_stacks_over_a_registered_lua`). It needs ooRexx r13297
-(the bridge's minimum is the family's revision, r13704). The work on
+(the bridge's minimum is the newest trunk verified, r13851). The work on
 command handlers in ooRexx/WASM found that `AddCommandEnvironment` changes
 the instance's table of handlers without the interpreter's lock, and that a
 command sent to an environment before it is registered can cache a handler
@@ -1049,8 +1049,8 @@ the command's thread.
 (`IsInputRedirected` ...) ran with a flag uninitialized (ooRexx bug #2113,
 fixed in r13271), and the registration fixes of #2111 and #2112 (above),
 in r13274 and r13275 (until then the bridge carried them as patches, and
-then the CI built trunk for its tests; since 19/10/2026 the portable builds
-have them).
+then the CI built trunk for its tests; from 19/10 to 7/12/2026 it used the
+portable builds).
 
 ## Command environments
 
@@ -1086,9 +1086,9 @@ rexx.add_command_environment("DOUBLE", function(c) return 2 * tonumber(c) end)  
 s~commandHandler(f))` (or `.LuaCommandHandler~new(f)`) and
 `.CommandHandler~deregister(name)`, the core's: a second `register` of a
 name **stacks** (and gives back the handler it covers, `.nil` if none),
-`deregister` gives back the one it removed and uncovers the one below; a
-name with no handler, `.nil` as handler, an empty name: the core's SYNTAX
-93.900. `f` is a Lua function, or a Lua value with `__call` (a
+`deregister` gives back the one it removed and uncovers the one below; the
+core's SYNTAX errors: a name with no handler 98.956, `.nil` as handler
+93.903, an empty name 93.911 (since ooRexx r13795, #2203; before, 93.900). `f` is a Lua function, or a Lua value with `__call` (a
 `.LuaObject` from Rexx), of any `.LuaState`: that state runs it; anything
 else is SYNTAX 93.900 from `commandHandler` / `.LuaCommandHandler~new`.
 `h~handler` is its Lua callable. From Lua, `add_command_environment(name,
@@ -1338,7 +1338,11 @@ differ.
 
 The CI (`.github/workflows/build.yml`) builds and runs every test group on
 Linux x64, macOS arm64 and x64, and Windows x64, each with Lua 5.3, 5.4 and
-5.5, against ooRexx's portable builds pinned to one revision. The tests
+5.5, against ooRexx's main/trunk at its newest revision, built from SVN in
+every job (one export for the run, so that the twelve jobs build the same;
+`scripts/setup-oorexx.sh`), with the newest test/trunk's ooRexxUnit; the run's
+summary names both revisions. Until 7/12/2026 it used the portable builds,
+pinned. The tests
 measure memory on each platform (`/proc` on Linux, `ps` on macOS, the
 working set on Windows).
 

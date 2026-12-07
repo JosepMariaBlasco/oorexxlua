@@ -423,11 +423,11 @@ T.test("command environments written in Lua: command_environments, add, remove (
   rexx.add_command_environment("DOUBLE", function(command) return 2 * tonumber(command) end)
   T.eq(rexx.routine("address double 21; return rc")(), 42)
   rexx.remove_command_environment("DOUBLE")
-  T.fails("93.900", rexx.remove_command_environment, "Double")  -- removed already
-  T.fails("there is no command environment named NEVER", r.remove_command_environment, "NEVER")
+  T.fails("98.956", rexx.remove_command_environment, "Double")  -- removed already
+  T.fails("No command environment named \"NEVER\" is registered", r.remove_command_environment, "NEVER")
   T.fails("handler must be", rexx.add_command_environment, "X", nil)
   T.fails("handler must be", rexx.add_command_environment, "X", {})
-  T.fails("non-empty", rexx.add_command_environment, "", calc)
+  T.fails("93.911", rexx.add_command_environment, "", calc)
   T.fails("must be a function", rexx.interpreter, {command_environments = {X = 1}})
   T.fails("twice", rexx.interpreter, {command_environments = {x = calc, X = calc}})
   T.fails("must be a table", rexx.interpreter, {command_environments = "x"})

@@ -10,8 +10,9 @@ Source, documentation and design: https://github.com/JosepMariaBlasco/oorexxlua
 
 ## What you need
 
-- **ooRexx 5.3.0, r13704 or later** (beta, from
-  [SourceForge](https://sourceforge.net/projects/oorexx/files/oorexx/5.3.0beta/)),
+- **ooRexx 5.3.0, r13851 or later** (in development: SourceForge's newest
+  [builds](https://sourceforge.net/projects/oorexx/files/oorexx/5.3.0beta/),
+  or main/trunk built from its Subversion repository),
   installed so that `rexx` runs (`rexx -v` gives the revision).
 - **No Lua**: this package carries its own (the version in the zip's name;
   `LICENSE-Lua.txt` says which release). Pick the Lua version your Lua code

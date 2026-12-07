@@ -394,14 +394,15 @@ return testResult
   .CommandHandler~deregister("RAISESR4")
   self~assertEquals(7, rc, "a handler: RC is the value, untrapped")
 
--- a DESCRIPTION that is not a String comes back as it was (RAISE takes any
--- object; DecodeConditionInfo gives only Strings)
+-- a DESCRIPTION that is not a String comes back as in plain Rexx: its string
+-- value, which RAISE keeps since ooRexx r13750 (#2199; before, the object)
 ::method test_a_description_that_is_not_a_string
   d = .object~new                       -- crosses Lua as itself (an Array would be a table)
   raiser = .routine~new("r", "use arg d; raise user x description (d) additional ('a') return 7")
   c = trapOf("USER X", .lua, "local f, d = ...; return f(d)", raiser, d)
   self~assertSame("USER X", c~condition)
-  self~assertSame(d, c~description, "the same object")
+  self~assertTrue(c~description~isA(.String), "a String")
+  self~assertSame(d~string, c~description, "its string value")
 
 -- a SIGNAL ON in the issuer for a condition that a Rexx method raises, sent
 -- from the Lua handler on the context Rexx handed it: the SIGNAL unwinds
@@ -485,12 +486,14 @@ h:
   self~unreg("OUTER")
 
 -- the core's errors: deregister of a name with no handler, register of .nil
+-- or of an empty name (since ooRexx r13795, #2203; before, 93.900)
 ::method test_the_cores_errors
-  self~assertSame("93.900", self~codeOf(.CommandHandler, "deregister", "NeverThere"))
-  self~assertSame("93.900", self~codeOf(.CommandHandler, "register", "X", .nil))
+  self~assertSame("98.956", self~codeOf(.CommandHandler, "deregister", "NeverThere"))
+  self~assertSame("93.903", self~codeOf(.CommandHandler, "register", "X", .nil))
+  self~assertSame("93.911", self~codeOf(.CommandHandler, "register", "", self~handler("return 0")))
   self~reg("TWICE2", "return 0")
   self~unreg("TWICE2")
-  self~assertSame("93.900", self~codeOf(.CommandHandler, "deregister", "twice2"), "removed already")
+  self~assertSame("98.956", self~codeOf(.CommandHandler, "deregister", "twice2"), "removed already")
   do
     address twice2 'y'
     self~fail("no FAILURE")

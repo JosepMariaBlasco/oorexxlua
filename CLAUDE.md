@@ -31,7 +31,7 @@ A Lua C function of the bridge that raises a Lua error (`lua_error`,
 a helper: MSVC's `longjmp` would destroy it again (`docs/design.md`,
 *Errors*). Keep such objects in `NOINLINE` functions.
 
-ooRexx: r13704 or later, the family's revision (`.LogicalWrapper`, RFE #880, r13278; the fixes of
+ooRexx: r13851 or later, the newest trunk verified (`.LogicalWrapper`, RFE #880, r13278; the fixes of
 #2111 and #2112, which `WITH` and command environments registered while other
 threads run need; that of #2122, `IsInstanceOf`/`IsRoutine` with other
 threads running Rexx; `.CommandHandler`, r13288; `StackCommandEnvironment`,
@@ -44,9 +44,15 @@ r13365, #2075, #2134, #2136, #2084; r13379, #2018, #1317, #2137,
 #2138, #2009, #2011, #2014, #1890; r13514, CATCH, RFE #31; r13532, FINALLY, RFE #31, and r13517, a CATCH
 clause's condition object kept; r13550, THROW, RFE #31, and error 4.901; r13554,
 `ThrowObject`, which the bridge needs since `RaiseConditionObject` always raises; r13557,
-a condition thrown by a native command environment goes on; r13704, the family's
-revision since 29/11/2026, from SourceForge's builds). The CI uses
-the portable builds, pinned to one revision (`OOREXX_REV` in the workflow).
+a condition thrown by a native command environment goes on; r13704; r13851,
+7/12/2026: the core's errors without .900, #2203, and RAISE keeping a
+DESCRIPTION's string value, #2199). Nothing is pinned while ooRexx 5.3.0 is
+in alpha (oorexx-bridges' `CONVENTIONS.md`, *Which ooRexx*): the CI builds
+main/trunk at its newest revision from SVN and takes the newest test/trunk
+(a run by hand can ask for one, `rev`), and so does a session:
+`scripts/setup-oorexx.sh` (svn export, CMake with `-DORX_BLD_LVL`, install)
+and `scripts/setup-oorexxunit.sh`. Raise the minimum to the newest revision
+verified whenever the install or the docs are touched.
 
 Tests that check a text compare it with `==` or `assertSame`, never `=` or
 `assertEquals`: between two numbers, Rexx's `=` compares values under

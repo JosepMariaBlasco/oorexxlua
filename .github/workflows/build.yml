@@ -1,24 +1,15 @@
 # Builds the bridge and runs every test group with Lua 5.3, 5.4 and 5.5, on
 # Linux, macOS (arm64 and x64) and Windows: one job per platform and Lua,
-# since the bridge is compiled against one Lua. ooRexx comes from its
-# portable builds on SourceForge, pinned to one revision; a newer one is
-# taken deliberately, after checking it (r13704, 29/11/2026: the family's
-# revision, on SourceForge's builds again; from r13532 to here the sessions
-# built trunk from SVN and CI was parked: THROW, ThrowObject, the Parser in
-# ooRexx; r13532, 17/11/2026: FINALLY,
-# RFE #31, BEEP/DIRECTORY/FILESPEC built in, RFE #890, and r13517, #2174;
-# r13514, 15/11/2026: CATCH,
-# RFE #31, and about forty fixes; r13379, 5/11/2026: #2018, #1317,
-# #2137, #2138, #2009, #2011, #2014, #1890, nothing specific to Lua; r13365, 4/11/2026: #2075, #2134, #2136,
-# #2084, nothing specific to Lua; r13358, 3/11/2026: #2107, #2133, #2109,
-# #2115, #2135, nothing specific to Lua; r13346, 1/11/2026: #2124's regression
-# fixed, a HALT no longer taken by CommandContext~finish; r13344, 31/10/2026: #2132, #2130, #2131, #2108, #2124, #2104; r13329, 29/10/2026: #2129, RFE #883's RaiseConditionObject; r13324, 28/10/2026: #2123, conditions other than SYNTAX through the API, #2126,
-# #2128, #2116; r13297, the family's revision since
-# 25/10/2026: StackCommandEnvironment, and r13294's forwarding fix of RFE #882;
-# r13289, 25/10/2026: RFE #882, command environments written in Rexx, and #2121;
-# r13286, 24/10/2026: #2122 fixed; r13284, 23/10/2026: #2120 fixed, to stay on the latest trunk; r13282, 21/10/2026: #2119 fixed; r13278 was the first with .LogicalWrapper, RFE #880; r13275 brought the fixes of bugs #2111 and
-# #2112, which WITH and command environments registered while other threads
-# run need). Lua: on Linux, 5.3 and 5.4 are the
+# since the bridge is compiled against one Lua. ooRexx is its main/trunk at
+# the newest revision, built from SVN in every job, and its test framework
+# comes from the newest test/trunk: nothing pinned while ooRexx 5.3.0 is in
+# alpha (oorexx-bridges' CONVENTIONS.md, *Which ooRexx*; the user, 7/12/2026;
+# until then SourceForge's portable builds, pinned, last r13704). A first
+# job, sources, takes both revisions and exports main/trunk once (macOS and
+# Windows have no svn), so that the twelve jobs build the same ooRexx;
+# scripts/setup-oorexx.sh builds and installs it (Windows: MSVC, Ninja). A
+# run started by hand can ask for a revision (rev). Every job names the
+# revisions in its summary. Lua: on Linux, 5.3 and 5.4 are the
 # distribution's (shared liblua, through pkg-config); everything else is
 # built from lua.org's sources by scripts/setup-lua.sh, pinned to a release
 # (static on Linux and macOS, a DLL on Windows). Its tarball is cached
@@ -44,45 +35,87 @@ on:
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      rev:
+        description: Revision of ooRexx's SVN repository (main/trunk and test/trunk), or HEAD
+        type: string
+        default: HEAD
 
 env:
-  OOREXX_REV: "13704"
   ORXLUA_LUA_TARBALLS: ~/lua-tarballs     # setup-lua.sh keeps lua.org's tarballs here
-  OOREXX_URL: https://downloads.sourceforge.net/project/oorexx/oorexx/5.3.0beta/portable
 
 jobs:
+  # ooRexx's sources, once: main/trunk exported, and the revisions of
+  # main/trunk and test/trunk that every job uses
+  sources:
+    runs-on: ubuntu-24.04
+    outputs:
+      main: ${{ steps.svn.outputs.main }}
+      test: ${{ steps.svn.outputs.test }}
+    steps:
+      - name: Subversion
+        run: |
+          for try in 1 2 3; do
+            sudo apt-get update -qq && sudo apt-get install -y -qq subversion && break
+            sleep 20
+          done
+          svn --version --quiet
+      - name: Export main/trunk
+        id: svn
+        env:
+          REV: ${{ inputs.rev || 'HEAD' }}
+          SVN: https://svn.code.sf.net/p/oorexx/code-0
+        run: |
+          set -euo pipefail
+          [[ $REV =~ ^([0-9]+|HEAD)$ ]] || { echo "bad revision: $REV"; exit 1; }
+          try() { for n in 1 2 3 4 5; do "$@" && return; sleep $((n * 10)); done; return 1; }
+          [ "$REV" = HEAD ] && REV=$(try svn info "$SVN" --show-item revision)
+          MAIN=$(try svn info -r "$REV" "$SVN/main/trunk" --show-item last-changed-revision)
+          TEST=$(try svn info -r "$REV" "$SVN/test/trunk" --show-item last-changed-revision)
+          try svn export -q --force -r "$MAIN" "$SVN/main/trunk" oorexx-src
+          echo "$MAIN" > oorexx-src/.orx-level
+          tar -czf oorexx-src.tar.gz oorexx-src
+          echo "main=$MAIN" >> "$GITHUB_OUTPUT"; echo "test=$TEST" >> "$GITHUB_OUTPUT"
+          echo "ooRexx: main/trunk **r$MAIN**, test/trunk **r$TEST** (SVN r$REV)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oorexx-src
+          path: oorexx-src.tar.gz
+          retention-days: 1
+
   unix:
     name: ${{ matrix.platform.name }} lua${{ matrix.lua }}
+    needs: sources
     strategy:
       fail-fast: false
       matrix:
         platform:
           - name: linux-x64
             os: ubuntu-24.04
-            oorexx: ubuntu2404.x86_64
           - name: macos-arm64
             os: macos-15
-            oorexx: macos.arm64.x86_64
-          # Intel: the last x86_64 macOS image GitHub offers (until fall 2027);
-          # ooRexx's macOS portable build is universal
+          # Intel: the last x86_64 macOS image GitHub offers (until fall 2027)
           - name: macos-x64
             os: macos-15-intel
-            oorexx: macos.arm64.x86_64
         lua: ["5.3.6", "5.4.9", "5.5.1"]
     runs-on: ${{ matrix.platform.os }}
     env:
       LUA_RELEASE: ${{ matrix.lua }}
+      OOREXXUNIT_REV: ${{ needs.sources.outputs.test }}
     steps:
       - uses: actions/checkout@v4
-      - name: ooRexx r${{ env.OOREXX_REV }} (portable)
-        run: |
-          curl -sSfL --retry 3 --retry-all-errors -o "$RUNNER_TEMP/oorexx.zip" \
-            "$OOREXX_URL/oorexx-5.3.0-$OOREXX_REV.${{ matrix.platform.oorexx }}-portable-release.zip"
-          unzip -q "$RUNNER_TEMP/oorexx.zip" -d "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/oorexx-5.3.0-$OOREXX_REV.${{ matrix.platform.oorexx }}-portable-release/bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@v4
+        with:
+          name: oorexx-src
+          path: ${{ runner.temp }}
       - name: macOS tools (coreutils' timeout)
         if: runner.os == 'macOS'
         run: brew install -q coreutils
+      - name: ooRexx main/trunk r${{ needs.sources.outputs.main }} (built from SVN)
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then sudo apt-get update -qq && sudo apt-get install -y -qq libncurses-dev; fi
+          tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/oorexx-src.tar.gz"
+          OOREXX_SRC=$RUNNER_TEMP/oorexx-src scripts/setup-oorexx.sh "$RUNNER_TEMP/oorexx"
       - run: rexx -v
       - name: Lua's tarball (cached)
         uses: actions/cache@v4
@@ -141,6 +174,7 @@ jobs:
   # The same scripts, in Git Bash, with MSVC's developer environment
   windows:
     name: windows-x64 lua${{ matrix.lua }}
+    needs: sources
     strategy:
       fail-fast: false
       matrix:
@@ -151,15 +185,19 @@ jobs:
         shell: bash
     env:
       LUA_RELEASE: ${{ matrix.lua }}
+      OOREXXUNIT_REV: ${{ needs.sources.outputs.test }}
     steps:
       - uses: actions/checkout@v4
       - uses: ilammy/msvc-dev-cmd@v1
-      - name: ooRexx r${{ env.OOREXX_REV }} (portable)
+      - uses: actions/download-artifact@v4
+        with:
+          name: oorexx-src
+          path: ${{ runner.temp }}
+      - name: ooRexx main/trunk r${{ needs.sources.outputs.main }} (built from SVN, MSVC)
         run: |
-          curl -sSfL --retry 3 --retry-all-errors -o "$RUNNER_TEMP/oorexx.zip" \
-            "$OOREXX_URL/oorexx-5.3.0-$OOREXX_REV.windows.x86_64-portable-release.zip"
-          unzip -q "$RUNNER_TEMP/oorexx.zip" -d "$RUNNER_TEMP"
-          cygpath -w "$RUNNER_TEMP/oorexx-5.3.0-$OOREXX_REV.windows.x86_64-portable-release/bin" >> "$GITHUB_PATH"
+          T=$(cygpath -u "$RUNNER_TEMP")       # GNU tar takes D: for a host
+          tar -C "$T" -xzf "$T/oorexx-src.tar.gz"
+          OOREXX_SRC=$T/oorexx-src scripts/setup-oorexx.sh "$T/oorexx"
       - run: rexx -v
       - name: Lua's tarball (cached)
         uses: actions/cache@v4

@@ -117,8 +117,9 @@ also makes them, as artifacts of the CI run, without a release.
 ## Getting started
 
 You need a C++ compiler (on Windows, MSVC, used from Git Bash in a developer
-command prompt's environment), an ooRexx 5.3.0 r13704 or later with its API
-headers (the one installed in `/usr/local`, say, or a portable build) on the
+command prompt's environment), an ooRexx 5.3.0 r13851 or later with its API
+headers (its main/trunk built from SVN and installed in `/usr/local`, say:
+`scripts/setup-oorexx.sh` does it) on the
 `PATH` (`.LogicalWrapper` is in ooRexx since r13278; `WITH` and threads
 registering command environments need the fixes of ooRexx bugs #2111 and
 #2112, r13274 and r13275; threads, that of #2122, r13286; Lua command
@@ -126,8 +127,8 @@ handlers, `.CommandHandler`, r13288; `ADDRESS LUA`, `StackCommandEnvironment`,
 r13297; conditions other than SYNTAX coming back as themselves, #2123,
 r13320; a condition raised again as it is, `RaiseConditionObject`, RFE #883,
 r13329, and safe for SYNTAX since #2132, r13344; a condition's value kept,
-#2130, r13339; #2124's regression fixed, r13346; r13358 (#2107, #2133, #2115, #2135); r13365 (#2134, #2136, #2084); r13379 (#2018, #2009, #2011, #2014, #1890); r13514 (CATCH, RFE #31); r13532 (FINALLY, RFE #31; r13517, a CATCH clause's condition object kept); r13550 (THROW and the `Throw` API, RFE #31, r13541 and r13546; error 4.901, r13550; `ThrowObject`, r13554; a condition thrown by a native command environment going on, r13557; r13704, the family's revision since 29/11/2026, from SourceForge's builds); the bridge's minimum is
-the family's revision), and a
+#2130, r13339; #2124's regression fixed, r13346; r13358 (#2107, #2133, #2115, #2135); r13365 (#2134, #2136, #2084); r13379 (#2018, #2009, #2011, #2014, #1890); r13514 (CATCH, RFE #31); r13532 (FINALLY, RFE #31; r13517, a CATCH clause's condition object kept); r13550 (THROW and the `Throw` API, RFE #31, r13541 and r13546; error 4.901, r13550; `ThrowObject`, r13554; a condition thrown by a native command environment going on, r13557; r13704; r13851, the newest trunk verified, 7/12/2026: ooRexx's errors without .900, #2203, and RAISE keeping a DESCRIPTION's string value, #2199); the bridge's minimum is
+the newest trunk revision it has been verified on), and a
 Lua: 5.4 by default, or `LUA_VERSION=5.3` or `5.5`.
 
 - On Linux, the distribution's development files (Debian/Ubuntu:
