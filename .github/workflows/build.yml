@@ -231,7 +231,8 @@ jobs:
       - name: The package, unzipped
         run: |
           mkdir -p "$RUNNER_TEMP/try" && cd "$RUNNER_TEMP/try"
-          unzip -q "$RUNNER_TEMP"/dist/*.zip
+          # no unzip in Git Bash since the image of 12/2026: Python, as package.sh
+          python -m zipfile -e "$(cygpath -w "$(ls "$RUNNER_TEMP"/dist/*.zip)")" .
           D=$PWD/oorexxlua
           export PATH="$D:$PATH" REXX_PATH=$(cygpath -w "$D")
           cd .. && rexx "$(cygpath -w "$D/check.rex")"
